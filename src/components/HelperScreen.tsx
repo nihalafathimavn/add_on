@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { BookOpen, Loader2, RotateCcw, Send } from 'lucide-react';
 import { HELPER_GUIDE_IMAGE, type ChatMessage, type StudyTask } from '../types';
 import { formatLongDate } from '../utils/dates';
+import { parseJsonResponse } from '../utils/api';
 import { createId } from '../utils/storage';
 
 interface HelperScreenProps {
@@ -161,9 +162,12 @@ export function HelperScreen({
         }),
       });
 
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data?.error || 'Could not reach the study helper.');
+      const data = await parseJsonResponse<{ reply?: string }>(
+        response,
+        'Could not reach the study helper.'
+      );
+      if (!data.reply) {
+        throw new Error('The helper returned an empty answer. Please try again.');
       }
 
       const replyMessage: ChatMessage = {

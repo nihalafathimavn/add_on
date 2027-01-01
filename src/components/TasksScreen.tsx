@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { type StudyTask, type SubStep, type TaskFilter } from '../types';
 import { formatDueLabel, getTodayIso } from '../utils/dates';
+import { parseJsonResponse } from '../utils/api';
 import { createId } from '../utils/storage';
 
 interface TasksScreenProps {
@@ -108,10 +109,10 @@ export function TasksScreen({
         }),
       });
 
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data?.error || 'Could not break down this task right now.');
-      }
+      const data = await parseJsonResponse<{
+        tip?: string;
+        steps?: Array<{ title: string; minutes: number }>;
+      }>(response, 'Could not break down this task right now.');
 
       const newSteps: SubStep[] = Array.isArray(data.steps)
         ? data.steps.map((s: { title: string; minutes: number }) => ({
@@ -123,8 +124,9 @@ export function TasksScreen({
         : [];
 
       onUpdateSubSteps(task.id, newSteps);
-      if (typeof data.tip === 'string' && data.tip.trim()) {
-        setBreakdownTips((prev) => ({ ...prev, [task.id]: data.tip.trim() }));
+      const tipText = typeof data.tip === 'string' ? data.tip.trim() : '';
+      if (tipText) {
+        setBreakdownTips((prev) => ({ ...prev, [task.id]: tipText }));
       }
     } catch (err) {
       const message =

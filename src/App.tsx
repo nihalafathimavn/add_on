@@ -17,6 +17,7 @@ import {
   type SubStep,
   type TaskPriority,
 } from './types';
+import { parseJsonResponse } from './utils/api';
 import {
   loadChatHistory,
   loadDeletedTaskIds,
@@ -65,10 +66,10 @@ export default function App() {
     setLoadError('');
     try {
       const response = await fetch('/api/tasks');
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data?.error || 'Could not load your tasks right now.');
-      }
+      const data = await parseJsonResponse<{ tasks?: StudyTask[] }>(
+        response,
+        'Could not load your tasks right now. Please try again.'
+      );
       setRemoteTasks(Array.isArray(data.tasks) ? data.tasks : []);
     } catch (err) {
       const message =
@@ -154,12 +155,15 @@ export default function App() {
         }),
       });
 
-      const result = await response.json();
-      if (!response.ok || !result?.task) {
-        return result?.error || 'Could not save your task right now. Please try again.';
+      const result = await parseJsonResponse<{ task?: StudyTask }>(
+        response,
+        'Could not save your task right now. Please try again.'
+      );
+      if (!result?.task) {
+        return 'Could not save your task right now. Please try again.';
       }
 
-      const createdTask = result.task as StudyTask;
+      const createdTask = result.task;
       setRemoteTasks((prev) => [createdTask, ...prev.filter((t) => t.id !== createdTask.id)]);
 
       if (data.notes) {
@@ -174,8 +178,10 @@ export default function App() {
 
       showNotice('Task saved to Supabase');
       return null;
-    } catch {
-      return 'Could not reach your task database. Please check your connection and try again.';
+    } catch (err) {
+      return err instanceof Error
+        ? err.message
+        : 'Could not reach your task database. Please check your connection and try again.';
     }
   };
 
