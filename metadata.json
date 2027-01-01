@@ -1,0 +1,6 @@
+{
+  "name": "BlueDesk",
+  "description": "A calm blue study planner with large text and big buttons to help students stay on track with tasks and guided study help.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
